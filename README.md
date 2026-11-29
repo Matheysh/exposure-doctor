@@ -8,7 +8,7 @@ Debugging aid for "empty exposure" (experiment runs, nobody counted in a variant
 
 ## Run
 1. Flagsmith: create feature `triage_layout`, multivariate, control value `symptom_first` 50% and variation value `checklist` 50%. Enable it.
-2. Put the environment's client-side key in `public/config.js` (`FLAGSMITH_ENV_KEY`).
+2. Put the environment's client-side key in `docs/config.js` (`FLAGSMITH_ENV_KEY`).
 3. `node server.js` then open http://localhost:3000 (results at `/results.html`).
 
 Without a key the app uses a clearly labelled local fallback split; the results page defaults to `flagsmith` traffic only, so fallback data never counts as the experiment.

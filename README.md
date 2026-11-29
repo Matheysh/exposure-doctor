@@ -1,29 +1,56 @@
-# Exposure Doctor (Valhiem, Track 1: A/B test with Flagsmith)
+# Exposure Doctor
 
-Debugging aid for "empty exposure" (experiment runs, nobody counted in a variant), plus a real A/B test of how the aid is presented.
+**Debug "empty exposure" in Flagsmith experiments, and A/B test how the debugging aid is presented.**
+Toggle Wars (WeMakeDevs x Flagsmith), Track 01: Test Something Real.
 
-- **A · symptom_first**: pick a symptom, get ranked likely causes with fixes.
-- **B · checklist**: the full list of causes, worked top to bottom.
-- Primary metric: time from exposure to "This fixed it". Secondary: share of exposed users who reach a fix.
+- **Live demo:** https://nambertjones.github.io/exposure-doctor/
+- **Demo video:** _add link_
+- **Team:** _add names_
 
-**Live demo:** https://nambertjones.github.io/exposure-doctor/
+## The problem
+An experiment runs, but nobody is counted in a variant ("empty exposure"). Causes are boring and silent: a mistyped flag key, the wrong environment key, a 0% split, no identity passed, an identity that changes per visit, a segment override, reading the flag before init finishes, an exposure event that never fires. Teams lose days guessing.
 
-Hosted statically on GitHub Pages. The experiment data lives in Flagsmith (Experiments dashboard). The local `server.js` event log and `/results.html` only work when you run the app locally.
+## The product
+1. **Symptom triage:** pick what you see, get ranked likely causes, each with why / how to check / fix / code.
+2. **Live probe:** paste a client-side environment key and a flag key. The probe calls the real Flagsmith API and samples 30 fresh identities, then reports what is actually served: rejected key, mistyped flag ("did you mean"), disabled flag, 0%/100% split, non-sticky assignment. A static code scanner cannot see these. "Try on a broken demo setup" runs it against a deliberately broken setup, no key needed.
 
-## Run
-1. Flagsmith: create feature `triage_layout`, multivariate, control value `symptom_first` 50% and variation value `checklist` 50%. Enable it.
-2. Put the environment's client-side key in `docs/config.js` (`FLAGSMITH_ENV_KEY`).
-3. `node server.js` then open http://localhost:3000 (results at `/results.html`).
+## The experiment (pre-registered)
+| | |
+|---|---|
+| Question | Does symptom-first triage get more people to a confirmed fix than the full checklist? |
+| Flag | `triage_layout` (multivariate), control `symptom_first` 50%, `checklist` 50% |
+| Unit | Identified visitor (stable UUID in localStorage) |
+| Primary metric | `fix_confirmed`: visitor clicks "This fixed it" at least once (Occurrence, higher is better) |
+| Decided before data | Metric, split and direction were fixed before any traffic. They were not changed afterwards. |
+| Exposure | `getExperimentFlag("triage_layout")`, called once per page load right after `init` and `identify` finish |
 
-Without a key the app uses a clearly labelled local fallback split; the results page defaults to `flagsmith` traffic only, so fallback data never counts as the experiment.
+## How Flagsmith is used (and why removing it breaks the app)
+- **Multivariate flag + Experimentation:** the layout a visitor sees is decided only by Flagsmith. Without it the app has no variant to show.
+- **Native SDK calls** (`@flagsmith/flagsmith` 12.6): `init({ enableEvents: true })`, `identify(stableId)`, `getExperimentFlag()` for exposure, `trackEvent("fix_confirmed")` for conversion, `flushEvents()` on `pagehide`.
+- **Admin side:** flag, metric and experiment live in Flagsmith; results are read from the Experiments dashboard.
+- **Flagsmith client API in the probe:** `GET /flags/` and `POST /identities/` to observe real bucketing.
+- **Fallback:** if Flagsmith is unreachable the page uses a labelled local split, and those visits are not part of the experiment.
 
-Events are appended to `events.jsonl`. Analysis is a two-proportion z-test on fix rate and a permutation test on median time-to-fix, using each identity's first exposure.
+## The tool follows its own advice
+Stable identity, flag read only after init and identify have finished, metric name matched exactly to the event, events flushed on page hide.
 
-## How we use Flagsmith (native Experimentation)
-- `flagsmith.init({ enableEvents: true })`, then `identify(stableUuid)`.
-- `getExperimentFlag("triage_layout")` records the exposure after the variant resolves.
-- Pre-registered metric: `trackEvent("fix_confirmed")` (user clicked "This fixed it" at least once), flushed immediately and on `pagehide`.
-- Primary results come from the Flagsmith Experiments dashboard; `/results.html` is our own backup log for cross-checking.
+## Results
+_Fill in from the Flagsmith Experiments dashboard before submitting: exposures per variant, fix rate per variant, win probability and interval. State the sample size. If the interval crosses zero, say the direction is suggestive but not conclusive._
 
-## Live probe (what makes this different from a static code scanner)
-"Test my Flagsmith setup live" calls the real Flagsmith API with a client key, samples 30 fresh identities and reports what is actually served: invalid key, mistyped flag key (with "did you mean"), disabled flag, 0%/100% split, non-sticky assignment. "Try on a broken demo setup" runs it against a deliberately broken mock API.
+## Limitations (honest)
+- Small, self-selected traffic from a hackathon; effect sizes will be noisy.
+- The conversion is self-reported ("This fixed it"), not verified.
+- The cause catalog is hand-written from common Flagsmith pitfalls, not mined from real incidents.
+- The live probe needs the API to allow browser requests with a client-side key; self-hosted setups may need the API URL changed.
+
+## Run locally
+```
+node server.js        # http://localhost:3000, local backup log at /results.html
+```
+Put your client-side environment key in `docs/config.js`. The site itself is plain static files in `docs/` (served by GitHub Pages).
+
+## Layout
+- `docs/index.html`, `docs/app.js`: UI, Flagsmith wiring, both variants
+- `docs/causes.js`: cause catalog and ranking
+- `docs/probe.js`: live probe
+- `server.js`, `docs/results.html`: optional local event log and analysis (z-test, permutation test)

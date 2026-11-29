@@ -6,6 +6,10 @@ Debugging aid for "empty exposure" (experiment runs, nobody counted in a variant
 - **B · checklist**: the full list of causes, worked top to bottom.
 - Primary metric: time from exposure to "This fixed it". Secondary: share of exposed users who reach a fix.
 
+**Live demo:** https://nambertjones.github.io/exposure-doctor/
+
+Hosted statically on GitHub Pages. The experiment data lives in Flagsmith (Experiments dashboard). The local `server.js` event log and `/results.html` only work when you run the app locally.
+
 ## Run
 1. Flagsmith: create feature `triage_layout`, multivariate, control value `symptom_first` 50% and variation value `checklist` 50%. Enable it.
 2. Put the environment's client-side key in `docs/config.js` (`FLAGSMITH_ENV_KEY`).

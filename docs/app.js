@@ -1,6 +1,7 @@
 (function () {
   const { FLAGSMITH_ENV_KEY, FLAG_KEY, VARIANTS } = window.CONFIG;
   const $ = (s) => document.querySelector(s);
+  const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
 
   // Stable identity (the very bug our own tool warns about: don't change this per visit).
   const uid = (localStorage.ed_uid = localStorage.ed_uid || crypto.randomUUID());
@@ -11,6 +12,7 @@
     if (state.source === "flagsmith" && NATIVE[type]) {
       try { flagsmith.trackEvent(NATIVE[type], { metadata: { cause: extra.cause, ms: extra.ms } }); flagsmith.flushEvents(); } catch (e) { console.warn(e); }
     }
+    if (!LOCAL) return;
     const body = JSON.stringify({ type, uid, variant: state.variant, source: state.source, t: Date.now(), ...extra });
     navigator.sendBeacon ? navigator.sendBeacon("/api/event", new Blob([body], { type: "application/json" }))
       : fetch("/api/event", { method: "POST", body, keepalive: true });
@@ -136,7 +138,7 @@
       </div><div id="pout"></div></details>`;
     const run = async (cfg) => {
       const out = $("#pout"); out.textContent = "Probing…";
-      send("probe_run", { demo: cfg.base.startsWith("/mock") });
+      send("probe_run", { demo: cfg.base === "mock:" });
       const rows = await window.runProbe(cfg);
       out.innerHTML = "";
       const icon = { fail: "✖", warn: "▲", pass: "✔" };
@@ -152,6 +154,6 @@
       });
     };
     $("#prun").onclick = () => run({ base: $("#pb").value, key: $("#pk").value.trim(), flag: $("#pf").value.trim() });
-    $("#pdemo").onclick = () => run({ base: "/mock/api/v1/", key: "demo", flag: "triage_layout" });
+    $("#pdemo").onclick = () => run({ base: "mock:", key: "demo", flag: "triage_layout" });
   }
 })();

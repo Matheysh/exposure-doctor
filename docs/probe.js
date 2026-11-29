@@ -10,7 +10,15 @@
     return d[a.length][b.length];
   };
 
+  // In-browser broken demo setup (base === "mock:"): flag enabled, but every identity gets control (0% split).
+  function mockApi(path) {
+    const feat = (n, v) => ({ feature: { name: n }, enabled: true, feature_state_value: v });
+    if (path.startsWith("flags/")) return { status: 200, body: [feat("triage_layout", "symptom_first"), feat("dark_mode", null)] };
+    return { status: 200, body: { flags: [feat("triage_layout", "symptom_first")] } };
+  }
+
   async function api(base, key, path, opts = {}) {
+    if (base === "mock:") return mockApi(path);
     const r = await fetch(base + path, { ...opts, headers: { "X-Environment-Key": key, "content-type": "application/json" } });
     return { status: r.status, body: r.ok ? await r.json() : null };
   }
@@ -23,7 +31,7 @@
   window.runProbe = async function ({ base, key, flag, samples = 30 }) {
     const out = [];
     const add = (cause, level, detail) => out.push({ cause, level, detail });
-    base = base.replace(/\/?$/, "/");
+    if (base !== "mock:") base = base.replace(/\/?$/, "/");
 
     let flags;
     try {

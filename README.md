@@ -3,7 +3,7 @@
 **Debug "empty exposure" in Flagsmith experiments, and A/B test how the debugging aid is presented.**
 Toggle Wars (WeMakeDevs x Flagsmith), Track 01: Test Something Real.
 
-- **Live demo:** https://nambertjones.github.io/exposure-doctor/
+- **Live demo:** https://matheysh.github.io/exposure-doctor/
 - **Demo video:** _add link_
 - **Team:** _add names_
 

@@ -1,7 +1,7 @@
 # Submission checklist (deadline 8:00 PM IST, Nov 29)
 
 ## Required by the rules
-- [ ] Public GitHub repo: https://github.com/NambertJones/exposure-doctor (done)
+- [ ] Public GitHub repo: https://github.com/Matheysh/exposure-doctor (done)
 - [ ] README with setup steps and how Flagsmith is used (done; add video link, team, results)
 - [ ] Short demo video of the working project
 - [ ] Every team member registered with a WeMakeDevs account

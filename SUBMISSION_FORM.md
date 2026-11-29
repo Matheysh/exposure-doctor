@@ -6,8 +6,8 @@
 
 **One-liner:** Find why your A/B test shows zero users in a variant, and fix it, with a live probe of your real Flagsmith setup. We A/B tested how to present that help.
 
-**Repo:** https://github.com/NambertJones/exposure-doctor
-**Live app:** https://nambertjones.github.io/exposure-doctor/
+**Repo:** https://github.com/Matheysh/exposure-doctor
+**Live app:** https://matheysh.github.io/exposure-doctor/
 **Demo video:** <paste link>
 
 **Problem:** Experiments often run with "empty exposure": nobody is counted in a variant. Causes are silent (wrong flag key, wrong environment, 0% split, identity not passed, unstable identity, flag read before init) and teams lose days guessing.

@@ -4,7 +4,7 @@
 Toggle Wars (WeMakeDevs x Flagsmith), Track 01: Test Something Real.
 
 - **Live demo:** https://matheysh.github.io/exposure-doctor/
-- **Demo video:** _add link_
+- **Demo video:** https://youtu.be/GOXE-SyV0cc
 - **Team:** _add names_
 
 ## The problem

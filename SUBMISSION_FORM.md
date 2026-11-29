@@ -8,7 +8,7 @@
 
 **Repo:** https://github.com/Matheysh/exposure-doctor
 **Live app:** https://matheysh.github.io/exposure-doctor/
-**Demo video:** <paste link>
+**Demo video:** (add YouTube link)
 
 **Problem:** Experiments often run with "empty exposure": nobody is counted in a variant. Causes are silent (wrong flag key, wrong environment, 0% split, identity not passed, unstable identity, flag read before init) and teams lose days guessing.
 
@@ -18,6 +18,6 @@
 
 **The experiment:** Symptom-first triage vs full checklist. Primary metric `fix_confirmed` (visitor confirms a fix at least once), chosen before any data.
 
-**What we learned:** <paste from README Results once the dashboard has data; state the sample size and whether the interval crosses zero>
+**What we learned:** (paste from README Results once the dashboard has data; state the sample size and whether the interval crosses zero)
 
 **Limitations:** Small self-selected hackathon traffic, self-reported conversion, hand-written cause catalog.

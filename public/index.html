@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exposure Doctor</title>
+<style>
+  :root { --bg:#0f1220; --card:#181c30; --fg:#e8eaf6; --mut:#9aa0c0; --acc:#6ee7b7; --line:#2a3050; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui,sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width:760px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { margin:0 0 4px; } .muted, small { color:var(--mut); }
+  .symptoms { display:grid; gap:10px; }
+  .symptom { text-align:left; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:10px; padding:14px; cursor:pointer; display:flex; flex-direction:column; }
+  .symptom:hover, .symptom:focus-visible { border-color:var(--acc); }
+  details.cause { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin:10px 0; }
+  summary { cursor:pointer; font-weight:600; }
+  .badge { margin-left:8px; font-size:12px; background:var(--acc); color:#06281c; padding:2px 8px; border-radius:99px; }
+  pre { background:#0b0e1a; padding:10px; border-radius:8px; overflow:auto; }
+  .row { display:flex; gap:8px; }
+  button { font:inherit; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--fg); padding:6px 12px; cursor:pointer; }
+  button.primary { background:var(--acc); color:#06281c; border-color:var(--acc); font-weight:600; }
+  .checklist { padding-left:20px; } .checklist li { margin:6px 0; } .checklist label { color:var(--mut); font-size:14px; }
+  #banner { background:#3b2f10; border:1px solid #8a6d1f; padding:8px 12px; border-radius:8px; margin:12px 0; }
+  #thanks { color:var(--acc); font-weight:600; }
+  #debug { margin-top:32px; font:12px ui-monospace,monospace; color:var(--mut); }
+  a { color:var(--acc); }
+  .form { display:grid; gap:8px; margin:8px 0; } input { font:inherit; background:#0b0e1a; color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:8px; }
+  .probe { border-left:4px solid var(--line); padding:6px 12px; margin:8px 0; } .probe.fail { border-color:#f87171; } .probe.warn { border-color:#fbbf24; } .probe.pass { border-color:var(--acc); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Exposure Doctor</h1>
+  <p class="muted">Your A/B test ran but nobody was counted in a variant? Find out why and fix it.</p>
+  <div id="banner" hidden>No Flagsmith key set in <code>config.js</code>: using a local fallback split. Results from this mode are not a Flagsmith experiment.</div>
+  <div id="app" aria-live="polite">Loading…</div>
+  <section id="probe" style="margin-top:32px"></section>
+  <p id="thanks" hidden>Thanks. That fix was recorded. <a href="/results.html">See experiment results</a></p>
+  <div id="debug"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@flagsmith/flagsmith@12.6.0/index.js" onerror="console.warn('Flagsmith SDK failed to load')"></script>
+<script src="config.js"></script>
+<script src="causes.js"></script>
+<script src="probe.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

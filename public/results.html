@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Experiment results · Exposure Doctor</title>
+<style>
+  body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#0f1220;color:#e8eaf6}
+  main{max-width:760px;margin:0 auto;padding:24px 16px}
+  table{width:100%;border-collapse:collapse;margin:16px 0} th,td{padding:8px;border-bottom:1px solid #2a3050;text-align:left}
+  .warn{background:#4a1d24;border:1px solid #a33;padding:8px 12px;border-radius:8px;margin:8px 0}
+  .box{background:#181c30;border-radius:10px;padding:12px 16px;margin:12px 0} .muted{color:#9aa0c0} a{color:#6ee7b7}
+  select{font:inherit;background:#181c30;color:#e8eaf6;border:1px solid #2a3050;border-radius:6px;padding:4px}
+</style></head><body><main>
+<h1>Experiment results</h1>
+<p class="muted">Hypothesis: symptom-first triage gets people to a fix faster than the full checklist. Primary metric: time from exposure to "This fixed it". Secondary: share of exposed users who reach a fix.</p>
+<label>Traffic source <select id="src"><option value="flagsmith">flagsmith</option><option value="all">all (incl. local fallback)</option><option value="local-fallback">local-fallback</option></select></label>
+<div id="out">Loading…</div>
+<p><a href="/">Back to Exposure Doctor</a></p>
+<script>
+const fmt = (ms) => ms == null ? "n/a" : (ms / 1000).toFixed(1) + "s";
+const pct = (x) => x == null ? "n/a" : (x * 100).toFixed(0) + "%";
+const sig = (t) => !t ? "not enough data" : `p = ${t.p.toFixed(3)} (${t.p < 0.05 ? "significant" : "not significant"} at 0.05)`;
+async function load() {
+  const r = await (await fetch("/api/results?source=" + src.value)).json();
+  const v = r.variants, name = { symptom_first: "A · Symptom-first", checklist: "B · Full checklist" };
+  out.innerHTML = r.warnings.map((w) => `<div class="warn">${w}</div>`).join("") + `
+  <table><tr><th>Variant</th><th>Exposed</th><th>Reached a fix</th><th>Fix rate</th><th>Median time to fix</th></tr>` +
+  Object.keys(v).map((k) => `<tr><td>${name[k]}</td><td>${v[k].exposed}</td><td>${v[k].resolved}</td><td>${pct(v[k].rate)}</td><td>${fmt(v[k].medianMs)}</td></tr>`).join("") + `</table>
+  <div class="box"><b>Fix rate difference</b> (two-proportion z-test): ${sig(r.rateTest)}<br>
+  <b>Time to fix difference</b> (permutation test on medians): ${sig(r.timeTest)}</div>
+  <p class="muted">Sources seen: ${r.sources.join(", ") || "none"}. Time is only measured for users who resolved, so read it together with fix rate.</p>`;
+}
+src.onchange = load; load(); setInterval(load, 5000);
+</script></main></body></html>

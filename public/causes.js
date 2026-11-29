@@ -1,0 +1,130 @@
+// Catalog of causes for "empty exposure" (experiment runs, nobody counted in a variant).
+// Each cause: symptom ids it can explain, how to confirm, and a concrete fix.
+window.SYMPTOMS = [
+  { id: "zero_all", label: "Zero exposures for every variant", hint: "Dashboard shows 0 users in control AND treatment." },
+  { id: "control_only", label: "Everyone lands in control", hint: "Treatment never receives traffic." },
+  { id: "flag_default", label: "Flag always returns its default value", hint: "getValue() never differs between users." },
+  { id: "some_users", label: "Only some users are counted", hint: "Logged-in users are missing, or one platform is." },
+  { id: "late_or_dup", label: "Exposures arrive late or are duplicated", hint: "Counts drift or users appear in both variants." },
+  { id: "not_in_ui", label: "Flagsmith serves variants, but my analytics shows none", hint: "Flag evaluates fine; the exposure event never lands." },
+];
+
+window.CAUSES = [
+  {
+    id: "wrong_key",
+    title: "Wrong flag key",
+    symptoms: ["zero_all", "flag_default"],
+    weight: 5,
+    why: "Flagsmith keys are case- and underscore-sensitive. A typo returns undefined/default silently.",
+    check: "Log flagsmith.getAllFlags() and compare the key you query against the keys returned.",
+    fix: 'Use the exact key from the dashboard, e.g. flagsmith.getValue("triage_layout"). Keep keys in one constants file.',
+    code: 'console.log(Object.keys(flagsmith.getAllFlags()));',
+  },
+  {
+    id: "wrong_env",
+    title: "Wrong environment key (dev vs prod)",
+    symptoms: ["zero_all", "flag_default", "not_in_ui"],
+    weight: 4,
+    why: "The flag is enabled in one environment, but the SDK is initialised with another environment's client key.",
+    check: "Compare environmentID in flagsmith.init() with the key shown under Environment > SDK Keys of the environment you edited.",
+    fix: "Load the client-side key from env config per deploy, and print the last 4 chars at startup.",
+    code: 'flagsmith.init({ environmentID: process.env.FLAGSMITH_ENV_KEY });',
+  },
+  {
+    id: "flag_disabled",
+    title: "Flag is disabled in this environment",
+    symptoms: ["zero_all", "flag_default", "control_only"],
+    weight: 4,
+    why: "A disabled flag evaluates as off; multivariate values are not served even if percentages are set.",
+    check: "Dashboard > Features: is the toggle on for this environment? Check hasFeature(key).",
+    fix: "Enable the flag in the environment, then re-fetch flags (or wait for cache TTL).",
+    code: 'flagsmith.hasFeature("triage_layout") // must be true',
+  },
+  {
+    id: "no_identity",
+    title: "Identity is not passed (anonymous evaluation)",
+    symptoms: ["control_only", "some_users", "late_or_dup"],
+    weight: 5,
+    why: "Percentage splits and segments need an identity. Without identify(), every user gets the environment default = control.",
+    check: "Confirm flagsmith.identity is set before you read the flag.",
+    fix: "Call identify (or pass identity in init) with a stable ID before reading the flag.",
+    code: 'await flagsmith.init({ environmentID, identity: userId });',
+  },
+  {
+    id: "unstable_identity",
+    title: "Identity changes between sessions",
+    symptoms: ["late_or_dup", "some_users"],
+    weight: 4,
+    why: "A new random ID per visit means the same person is bucketed repeatedly and can see both variants.",
+    check: "Compare the identity across two page loads for the same user.",
+    fix: "Persist a UUID in a cookie/localStorage, or use your real user ID once known.",
+    code: 'const id = localStorage.uid ??= crypto.randomUUID();',
+  },
+  {
+    id: "segment_mismatch",
+    title: "Segment override excludes your users",
+    symptoms: ["control_only", "some_users", "zero_all"],
+    weight: 4,
+    why: "A segment override outranks the multivariate split. If traits don't match its rules, users skip the experiment.",
+    check: "Dashboard > Identities > pick a user > view evaluated flag and which segment matched.",
+    fix: "Send the traits the segment rules need (identify with traits) or relax the segment.",
+    code: 'flagsmith.setTraits({ plan: "free", country: "NG" });',
+  },
+  {
+    id: "split_zero",
+    title: "Variant split is 0% or control is 100%",
+    symptoms: ["control_only"],
+    weight: 5,
+    why: "Multivariate percentages are set per environment. A new variant defaults to 0%.",
+    check: "Dashboard > Feature > Value tab: variation percentages.",
+    fix: "Set 50 / 50 and save, then update the feature (not only the variation).",
+    code: "// control 50%, symptom_first.. 50%",
+  },
+  {
+    id: "read_before_init",
+    title: "Flag read before init finished",
+    symptoms: ["flag_default", "late_or_dup", "zero_all"],
+    weight: 4,
+    why: "init() is async. Reading the flag in the same tick returns defaults and fires the exposure for the wrong variant.",
+    check: "Log timestamps for init resolve vs first getValue.",
+    fix: "Await init (or use onChange) before rendering and before sending the exposure event.",
+    code: 'await flagsmith.init({...}); render(flagsmith.getValue(KEY));',
+  },
+  {
+    id: "stale_cache",
+    title: "Stale cached flags",
+    symptoms: ["flag_default", "control_only"],
+    weight: 2,
+    why: "cacheFlags + a long TTL keep serving the pre-change state to returning users.",
+    check: "Open in an incognito window; if it differs, cache is the cause.",
+    fix: "Lower cacheOptions.ttl or clear cache on release; verify in a fresh profile.",
+    code: "flagsmith.init({ cacheFlags: true, cacheOptions: { ttl: 60000 } });",
+  },
+  {
+    id: "exposure_not_sent",
+    title: "Exposure event never sent",
+    symptoms: ["not_in_ui", "zero_all", "some_users"],
+    weight: 5,
+    why: "Flagsmith serves the variant but does not count exposure itself; your analytics needs an explicit event.",
+    check: "Network tab: is the exposure request fired once, after the variant resolves?",
+    fix: "Fire one exposure event per identity, with flag key and variant value, right after the flag is read.",
+    code: 'track("exposure", { flag: KEY, variant: flagsmith.getValue(KEY) });',
+  },
+  {
+    id: "adblock_consent",
+    title: "Blocked by ad-blocker or consent banner",
+    symptoms: ["some_users", "not_in_ui"],
+    weight: 3,
+    why: "Analytics endpoints get blocked, or events are held until consent. Skews who is counted.",
+    check: "Compare counts with an ad-blocker off, and check consent state at exposure time.",
+    fix: "Send exposure to a first-party endpoint; queue until consent and flush after.",
+    code: 'navigator.sendBeacon("/api/event", JSON.stringify(e));',
+  },
+];
+
+// Rank causes for a symptom, most likely first.
+window.rankCauses = function (symptomId) {
+  return window.CAUSES
+    .filter((c) => c.symptoms.includes(symptomId))
+    .sort((a, b) => b.weight - a.weight);
+};
